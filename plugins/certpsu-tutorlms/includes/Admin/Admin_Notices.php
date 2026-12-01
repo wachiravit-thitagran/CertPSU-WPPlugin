@@ -43,7 +43,7 @@ final class Admin_Notices {
 			);
 			echo '<div class="notice notice-success is-dismissible"><p>' . $message . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		} else {
-			echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html__( 'No unsynced past completions were found for this course.', 'certpsu-tutorlms' ) . '</p></div>';
+			echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html__( 'No new jobs were queued. Review the retroactive preview for eligibility, configuration, existing jobs, or certificate blockers.', 'certpsu-tutorlms' ) . '</p></div>';
 		}
 	}
 }

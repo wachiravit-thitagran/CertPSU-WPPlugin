@@ -110,7 +110,7 @@ final class Completion_Handler {
 	 */
 	private function issue( int $course_id, int $user_id, int $attempt ): void {
 		$settings = Course_Settings::for_course( $course_id );
-		if ( empty( $settings['enabled'] ) || ! Eligibility::allows( $course_id, $user_id ) ) {
+		if ( ! Readiness::allows( $course_id ) || ! Eligibility::allows( $course_id, $user_id ) ) {
 			return;
 		}
 
@@ -146,26 +146,38 @@ final class Completion_Handler {
 		if ( ! Eligibility::allows( $course_id, $user_id ) ) {
 			return;
 		}
-		$add = $client->add_participants( $class_id, array( 'participants' => array( $participant ) ) );
-		if ( ! $add->success ) {
-			$this->log( $course_id, $user_id, 'add_participant failed: ' . (string) $add->error_message );
-			$this->maybe_retry( $course_id, $user_id, $attempt, new WP_Error( (string) ( $add->error_code ?: 'certpsu_add_failed' ), (string) $add->error_message ) );
+		$checkpoint = ( new Learner_State_Repository() )->inspect( $user_id, $course_id );
+		if ( 'ambiguous' === $checkpoint['source'] ) {
 			return;
 		}
-
-		/**
-		 * Fires after a learner is added to a course's class.
-		 *
-		 * @param int    $course_id Course ID.
-		 * @param int    $user_id   User ID.
-		 * @param string $class_id  CertPSU class id.
-		 */
-		do_action( 'certpsu_tutorlms_participant_added', $course_id, $user_id, $class_id );
-
-		$participant_id = $this->extract_participant_id( $add->data );
-		if ( '' === $participant_id ) {
-			$this->maybe_retry( $course_id, $user_id, $attempt, new WP_Error( 'certpsu_no_participant_id', 'add_participants returned no participant id.' ) );
+		$prior = $checkpoint['state'];
+		$participant_id = (string) ( $prior['participant_id'] ?? '' );
+		if ( $prior && ( $class_id !== (string) ( $prior['class_id'] ?? '' ) || '' === $participant_id ) ) {
 			return;
+		}
+		if ( '' === $participant_id ) {
+			$add = $client->add_participants( $class_id, array( 'participants' => array( $participant ) ) );
+			if ( ! $add->success ) {
+				$this->log( $course_id, $user_id, 'add_participant failed: ' . (string) $add->error_message );
+				$this->maybe_retry( $course_id, $user_id, $attempt, new WP_Error( (string) ( $add->error_code ?: 'certpsu_add_failed' ), (string) $add->error_message ) );
+				return;
+			}
+
+			/**
+			 * Fires after a learner is added to a course's class.
+			 *
+			 * @param int    $course_id Course ID.
+			 * @param int    $user_id   User ID.
+			 * @param string $class_id  CertPSU class id.
+			 */
+			do_action( 'certpsu_tutorlms_participant_added', $course_id, $user_id, $class_id );
+
+			$participant_id = $this->extract_participant_id( $add->data );
+			if ( '' === $participant_id ) {
+				$this->maybe_retry( $course_id, $user_id, $attempt, new WP_Error( 'certpsu_no_participant_id', 'add_participants returned no participant id.' ) );
+				return;
+			}
+
 		}
 
 		// Persist the remote participant before releasing. A policy change

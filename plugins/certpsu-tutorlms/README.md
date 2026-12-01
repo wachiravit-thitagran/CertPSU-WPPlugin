@@ -57,6 +57,17 @@ Configurable fields:
 
 ## WordPress Abilities / MCP (administrator only)
 
+### Readiness and retroactive issuance
+
+- `certpsu-tutorlms/get-course-issuance-status` reports configuration presence, template selection, class checkpoint status, blocking reasons and actionable next steps without revealing credentials. Configuration presence is not remote connectivity verification.
+- `certpsu-tutorlms/list-retroactive-candidates` paginates native completion records and reports eligibility, active enrollment, issuance status, queue status and ready IDs.
+- `certpsu-tutorlms/queue-retroactive-issuance` takes explicit user_ids, defaults to a dry run, and requires dry_run=false, exact expected_ready_user_ids and a reason to enqueue. It never creates completion records. It rechecks policy, configuration, queue and local certificate state under a learner lock, records an audit, and respects auto-release. Counts reflect actual returned scheduler IDs, not hook invocations.
+- `certpsu-tutorlms/reconcile-class-checkpoint` previews an interrupted class creation. Apply only after an independent remote review confirms no class was created, using confirm_no_remote_class=true, dry_run=false and a reason. The exact unresolved marker is archived in audit metadata; existing linked classes or saved class IDs are never removed.
+
+The course edit screen's **Sync past completions** link now opens a read-only paginated preview, with an explicit POST confirmation of selected ready learners. Both UI and MCP use the same service. Missing credentials or template prevent automatic enqueue and worker issuance; an existing interrupted class marker is reported as class_creation_not_confirmed, not as proof of absence. Local/remote certificate-link evidence and release-request acceptance are distinguished. No remote match or unsuccessful remote request establishes that no certificate exists.
+
+
+
 - `certpsu-tutorlms/get-learner-certificate` accepts course_id, user_id and optional check_remote. Reports local checkpoint provenance, eligibility and pending/running issuance action IDs; optional remote GET checks the mapped participant's release URL or attempts a traceability match by exact course/user IDs. No checkpoint, no matching participant, no URL, and failed lookup are not proof that no certificate exists.
 - `certpsu-tutorlms/list-learner-certificates` accepts course_id and up to 50 explicit user_ids (optional check_remote).
 - `certpsu-tutorlms/cancel-pending-issuance` defaults to dry_run=true. Applying requires dry_run=false, a reason and the exact expected_action_ids from preview. Cancels pending jobs only for a currently ineligible learner, refuses running/unverified queues and records an audit entry. Does not revoke or delete an external certificate.

@@ -28,7 +28,7 @@ final class MockWordPressCertPSUE2ETest extends TestCase {
         $GLOBALS['mock_user_meta'] = array();
         $GLOBALS['mock_async_actions'] = array();
         $GLOBALS['mock_scheduled_actions'] = array();
-        $GLOBALS['mock_options'] = array();
+        $GLOBALS['mock_options'] = array( 'certpsu_connector_settings' => array( 'api_key' => 'fixture-only' ) );
         $GLOBALS['mock_transients'] = array();
         unset($GLOBALS['mock_certpsu_api']);
     }

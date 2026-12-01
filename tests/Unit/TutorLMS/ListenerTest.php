@@ -14,6 +14,7 @@ class ListenerTest extends TestCase {
 		$GLOBALS['mock_actions'] = array();
 		$GLOBALS['mock_async_actions'] = array();
 		$GLOBALS['mock_post_meta'] = array();
+		$GLOBALS['mock_options'] = array( 'certpsu_connector_settings' => array( 'api_key' => 'fixture-only' ), 'certpsu_tutorlms_defaults' => array( 'template_id' => 'fixture-template' ) );
 	}
 
 	public function test_register_hooks(): void {

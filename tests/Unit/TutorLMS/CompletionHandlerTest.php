@@ -26,7 +26,7 @@ class CompletionHandlerTest extends TestCase {
 		$GLOBALS['mock_certpsu_api'] = $this->api;
 		$GLOBALS['mock_post_meta'] = array();
 		$GLOBALS['mock_user_meta'] = array();
-		$GLOBALS['mock_options'] = array();
+		$GLOBALS['mock_options'] = array( 'certpsu_connector_settings' => array( 'api_key' => 'fixture-only' ), 'certpsu_tutorlms_defaults' => array( 'template_id' => 'fixture-template' ) );
 		$GLOBALS['mock_scheduled_actions'] = array();
 	}
 

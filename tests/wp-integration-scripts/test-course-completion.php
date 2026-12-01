@@ -25,7 +25,8 @@ if (is_wp_error($course_id)) {
 echo "Created Course ID: $course_id\n";
 
 // 3. Enable CertPSU for this course
-update_post_meta($course_id, '_certpsu_course_settings', ['enabled' => true]);
+update_option('certpsu_connector_settings', ['api_key' => 'fixture-only', 'api_base_url' => 'https://certpsu-ci.invalid'], false);
+update_post_meta($course_id, '_certpsu_course_settings', ['enabled' => true, 'template_id' => 'fixture-template']);
 
 // Use the native Tutor completion storage shape, not a synthetic hook alone.
 $completion_id = wp_insert_comment( array(
