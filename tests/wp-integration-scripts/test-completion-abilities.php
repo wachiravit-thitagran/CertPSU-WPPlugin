@@ -60,7 +60,7 @@ $blocked = MCP::queue_retroactive( $input_batch );
 certpsu_ability_check( ! is_wp_error( $blocked ) && ! $blocked['ready_user_ids'] && 'not_eligible' === $blocked['learners'][0]['issuance_status'], 'existing Content Drip policy blocks retrospective issuance' );
 remove_filter( 'tlcd_course_completion_allowed', '__return_false' );
 $listing = MCP::list_retroactive( array( 'course_id' => $course ) );
-certpsu_ability_check( ! is_wp_error( $listing ) && array( $user ) === $listing['ready_user_ids'], 'native completion appears in retroactive candidates' );
+certpsu_ability_check( ! is_wp_error( $listing ) && array( $user ) === $listing['ready_user_ids'], 'native completion appears in retroactive candidates: ' . wp_json_encode( is_wp_error( $listing ) ? $listing->get_error_code() : array( 'ready' => $listing['ready_user_ids'], 'status' => $listing['learners'][0]['issuance_status'] ?? null, 'enrolled' => $listing['learners'][0]['enrolled'] ?? null, 'blockers' => $listing['course_readiness']['blocking_reasons'] ) ) );
 $preview = MCP::queue_retroactive( $input_batch );
 certpsu_ability_check( $preview['dry_run'] && array( $user ) === $preview['ready_user_ids'] && ! $preview['learners'][0]['queue']['pending'], 'retroactive preview has no queue side effect' );
 $apply = $input_batch + array( 'dry_run' => false, 'reason' => 'CI retroactive issuance' );

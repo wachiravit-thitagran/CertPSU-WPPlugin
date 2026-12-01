@@ -255,7 +255,7 @@ final class MCP {
 		}
 		$queue = Issuance_Queue::inspect( $course_id, $user_id );
 		$eligible = Eligibility::allows( $course_id, $user_id );
-		$enrolled = self::enrolled( $course_id, $user_id );
+		$enrolled = Eligibility::enrolled( $course_id, $user_id );
 		$status = 'ready_to_queue';
 		$next = 'Preview and queue this learner for retroactive issuance.';
 		if ( 'certificate_url_confirmed' === $remote_status ) {
@@ -359,21 +359,6 @@ final class MCP {
 			$rows[] = is_wp_error( $result ) ? array( 'user_id' => $user_id, 'error' => $result->get_error_code() ) : $result;
 		}
 		return array( 'course_id' => (int) $input['course_id'], 'learners' => $rows );
-	}
-
-	/**
-	 * Confirm active enrollment using Tutor's own API.
-	 *
-	 * @param int $course_id Course ID.
-	 * @param int $user_id Learner ID.
-	 * @return bool
-	 */
-	private static function enrolled( int $course_id, int $user_id ): bool {
-		if ( is_callable( array( '\Tutor\Models\EnrollmentModel', 'is_enrolled' ) ) ) {
-			return (bool) \Tutor\Models\EnrollmentModel::is_enrolled( $course_id, $user_id, true );
-		}
-		$utils = function_exists( 'tutor_utils' ) ? tutor_utils() : null;
-		return is_object( $utils ) && method_exists( $utils, 'is_enrolled' ) && (bool) $utils->is_enrolled( $course_id, $user_id );
 	}
 
 	/**

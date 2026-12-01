@@ -80,6 +80,18 @@ update_post_meta($course_id, '_certpsu_course_settings', array(
     'instructors' => array('E2E Instructor'),
 ));
 WP_CLI::log('Fixture created: course ' . $course_id . ', learner ' . $user_id);
+// Native active enrollment is also required by the issuance guard.
+$enrollment_id = wp_insert_post( array(
+	'post_type' => 'tutor_enrolled',
+	'post_status' => 'completed',
+	'post_parent' => $course_id,
+	'post_author' => $user_id,
+	'post_title' => 'CI learner enrollment',
+), true );
+if ( is_wp_error( $enrollment_id ) || ! $enrollment_id ) {
+	throw new RuntimeException( 'Could not seed active enrollment.' );
+}
+
 // Use the native Tutor completion storage shape, not a synthetic hook alone.
 $completion_id = wp_insert_comment( array(
 	'comment_post_ID' => $course_id,

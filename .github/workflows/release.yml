@@ -84,6 +84,20 @@ jobs:
           php-version: '8.2'
           tools: composer, wp-cli
 
+      - name: Ensure WP-CLI is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v wp >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/wp-cli-bin"
+            curl --fail --show-error --silent --location --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/wp-cli-bin/wp"
+            chmod +x "$RUNNER_TEMP/wp-cli-bin/wp"
+            "$RUNNER_TEMP/wp-cli-bin/wp" --info
+            echo "$RUNNER_TEMP/wp-cli-bin" >> "$GITHUB_PATH"
+          else
+            wp --info
+          fi
+
       - name: Install runtime dependencies (Action Scheduler)
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress
 

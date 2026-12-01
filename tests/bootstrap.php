@@ -677,6 +677,9 @@ if ( ! function_exists( 'delete_option' ) ) { function delete_option( $key ) { u
 if ( ! function_exists( 'tutor_utils' ) ) {
 	function tutor_utils() {
 		return new class {
+			public function is_enrolled( $course_id, $user_id ) {
+				return $GLOBALS['mock_native_enrollment'] ?? true;
+			}
 			public function is_completed_course( $course_id, $user_id, $enable_cache = true ) {
 				return $GLOBALS['mock_native_completion'] ?? true;
 			}
