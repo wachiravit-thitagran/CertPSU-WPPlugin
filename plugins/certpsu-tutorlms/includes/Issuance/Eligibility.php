@@ -43,7 +43,7 @@ final class Eligibility {
 	 * @phpstan-impure
 	 */
 	public static function allows( int $course_id, int $user_id ): bool {
-		if ( ! self::enrolled( $course_id, $user_id ) ) {
+		if ( ! function_exists( 'tutor_utils' ) || ! self::enrolled( $course_id, $user_id ) ) {
 			return false;
 		}
 		$utils = tutor_utils();
