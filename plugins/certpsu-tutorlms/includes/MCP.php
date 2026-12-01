@@ -249,6 +249,20 @@ final class MCP {
 	}
 
 	/**
+	 * Read live scheduler status. Cancellation and other workers change it.
+	 *
+	 * @param int $id Scheduled action ID.
+	 * @return string
+	 * @phpstan-impure
+	 */
+	private static function action_status( int $id ): string {
+		if ( ! class_exists( '\ActionScheduler' ) ) {
+			return '';
+		}
+		return (string) \ActionScheduler::store()->get_status( $id );
+	}
+
+	/**
 	 * Preview or cancel a learner's pending jobs, never remote issuance.
 	 *
 	 * @param array<string,mixed> $input Input.
@@ -286,7 +300,7 @@ final class MCP {
 				$action = $store->fetch_action( $id );
 				$args = $action->get_args();
 				$job = $args[0] ?? array();
-				if ( Completion_Handler::HOOK !== $action->get_hook() || ! is_array( $job ) || (int) ( $job['course_id'] ?? 0 ) !== $course_id || (int) ( $job['user_id'] ?? 0 ) !== $user_id || 'pending' !== $store->get_status( $id ) ) {
+				if ( Completion_Handler::HOOK !== $action->get_hook() || ! is_array( $job ) || (int) ( $job['course_id'] ?? 0 ) !== $course_id || (int) ( $job['user_id'] ?? 0 ) !== $user_id || 'pending' !== self::action_status( $id ) ) {
 					return new WP_Error( 'certpsu_queue_changed', 'An action changed; inspect the audit log and queue before retrying.' );
 				}
 				$audit = array(
@@ -300,7 +314,7 @@ final class MCP {
 					return new WP_Error( 'certpsu_audit_failed', 'Could not save cancellation audit. Inspect the queue before retrying.' );
 				}
 				$store->cancel_action( $id );
-				if ( 'canceled' !== $store->get_status( $id ) ) {
+				if ( 'canceled' !== self::action_status( $id ) ) {
 					return new WP_Error( 'certpsu_queue_changed', 'Cancellation did not reach canceled status. Inspect the queue.' );
 				}
 				$cancelled[] = $id;
