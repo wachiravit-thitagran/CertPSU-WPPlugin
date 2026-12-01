@@ -264,7 +264,7 @@ final class MCP {
 		}
 		$reason = sanitize_text_field( $input['reason'] ?? '' );
 		$expected = $input['expected_action_ids'] ?? null;
-		if ( '' === $reason || ! is_array( $expected ) || ! class_exists( Database_Claim::class ) ) {
+		if ( '' === $reason || ! is_array( $expected ) || ! class_exists( Database_Claim::class ) || ! class_exists( '\ActionScheduler' ) || ! \ActionScheduler::is_initialized() ) {
 			return new WP_Error( 'certpsu_confirmation_required', 'Supply a reason and exact action IDs from a fresh dry run; connector must be active.' );
 		}
 		$expected = array_map( 'intval', $expected );

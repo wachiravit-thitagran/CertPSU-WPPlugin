@@ -23,6 +23,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -145,6 +146,26 @@ jobs:
           name: plugin-zips
           path: dist/*.zip
           if-no-files-found: error
+
+      - name: Require successful CI for the exact release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for workflow in 'Code Quality' 'WP Integration'; do
+            for attempt in {1..40}; do
+              status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100" --jq "[.workflow_runs[] | select(.name == \"$workflow\")] | sort_by(.id) | last | .status // \"missing\"")
+              if [[ "$status" == completed ]]; then
+                conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100" --jq "[.workflow_runs[] | select(.name == \"$workflow\")] | sort_by(.id) | last | .conclusion")
+                [[ "$conclusion" == success ]] || { echo "::error::$workflow did not pass: $conclusion"; exit 1; }
+                break
+              fi
+              [[ "$attempt" != 40 ]] || { echo "::error::$workflow did not complete"; exit 1; }
+              sleep 15
+            done
+          done
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || { echo "::error::A newer main commit supersedes this release"; exit 1; }
 
       - name: Publish GitHub Release with assets
         env:

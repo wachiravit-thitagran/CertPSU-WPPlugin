@@ -17,6 +17,7 @@ final class Eligibility {
 	 * @param int $course_id Course ID.
 	 * @param int $user_id Learner ID.
 	 * @return bool
+	 * @phpstan-impure
 	 */
 	public static function allows( int $course_id, int $user_id ): bool {
 		if ( $course_id < 1 || $user_id < 1 || ! function_exists( 'tutor_utils' ) ) {
