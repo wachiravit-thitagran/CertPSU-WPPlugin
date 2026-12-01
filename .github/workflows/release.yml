@@ -137,6 +137,7 @@ jobs:
           wp plugin activate certpsu-connector certpsu-tutorlms --allow-root
 
           wp eval 'echo "Packaged CertPSU plugins loaded successfully.\n";' --allow-root
+          wp eval-file "$GITHUB_WORKSPACE/tests/wp-integration-scripts/test-completion-abilities.php" --allow-root
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

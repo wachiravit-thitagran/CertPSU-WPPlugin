@@ -60,6 +60,9 @@ switch ( $phase ) {
         break;
 
     case 'trigger':
+        if ( ! \CertPSU\TutorLMS\Issuance\Eligibility::allows( $course_id, $user_id ) ) {
+            WP_CLI::error( 'Dedicated staging learner must have a real eligible Tutor completion before triggering issuance.' );
+        }
         if ( $state_for() ) {
             WP_CLI::error( 'Fixture already has issuance state. Not repeating the initial action.' );
         }

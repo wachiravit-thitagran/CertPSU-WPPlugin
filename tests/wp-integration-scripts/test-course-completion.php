@@ -27,6 +27,20 @@ echo "Created Course ID: $course_id\n";
 // 3. Enable CertPSU for this course
 update_post_meta($course_id, '_certpsu_course_settings', ['enabled' => true]);
 
+// Use the native Tutor completion storage shape, not a synthetic hook alone.
+$completion_id = wp_insert_comment( array(
+	'comment_post_ID' => $course_id,
+	'user_id'         => $user_id,
+	'comment_author'  => (string) $user_id,
+	'comment_type'    => 'course_completed',
+	'comment_agent'   => 'TutorLMSPlugin',
+	'comment_approved'=> 'approved',
+	'comment_content' => wp_generate_password( 16, false ),
+) );
+if ( ! $completion_id ) {
+	throw new RuntimeException( 'Could not seed native Tutor completion.' );
+}
+
 // 4. Trigger the course completion hook
 do_action('tutor_course_complete_after', $course_id, $user_id);
 

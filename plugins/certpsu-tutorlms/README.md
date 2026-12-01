@@ -55,6 +55,14 @@ Configurable fields:
 - **Endorsers** — repeatable list (endorser_id, user, name, position,
   requirement, auto-send).
 
+## WordPress Abilities / MCP (administrator only)
+
+- `certpsu-tutorlms/get-learner-certificate` accepts course_id, user_id and optional check_remote. Reports local checkpoint provenance, eligibility and pending/running issuance action IDs; optional remote GET checks the mapped participant's release URL or attempts a traceability match by exact course/user IDs. No checkpoint, no matching participant, no URL, and failed lookup are not proof that no certificate exists.
+- `certpsu-tutorlms/list-learner-certificates` accepts course_id and up to 50 explicit user_ids (optional check_remote).
+- `certpsu-tutorlms/cancel-pending-issuance` defaults to dry_run=true. Applying requires dry_run=false, a reason and the exact expected_action_ids from preview. Cancels pending jobs only for a currently ineligible learner, refuses running/unverified queues and records an audit entry. Does not revoke or delete an external certificate.
+
+The bridge checks native Tutor completion and the optional existing `tlcd_course_completion_allowed` policy before enqueue and again before remote issuance, including queued retries. The optional TutorLMS-MCP filter `tutorlms_mcp_completion_change_allowed` blocks reopen/reset while a local certificate checkpoint or issuance job exists, or relevant queue state is unknown. An empty local state is not proof of remote absence. Review CertPSU's remote records before applying a completion mutation. Revocation is not implemented by the verified API client; reconcile externally before clearing a certificate checkpoint. Local inspection never migrates legacy data. Remote status checks may create API logs.
+
 ## Hooks
 
 ```php

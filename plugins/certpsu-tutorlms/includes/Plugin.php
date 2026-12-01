@@ -30,6 +30,8 @@ final class Plugin {
 	public function init(): void {
 		// Course completion -> queue async job.
 		( new Listener() )->register();
+		MCP::register();
+		add_filter( 'tutorlms_mcp_completion_change_allowed', array( MCP::class, 'guard_completion_change' ), 10, 5 );
 
 		// Async job: ensure class, add participant, release certificate on-the-fly.
 		( new Completion_Handler() )->register();

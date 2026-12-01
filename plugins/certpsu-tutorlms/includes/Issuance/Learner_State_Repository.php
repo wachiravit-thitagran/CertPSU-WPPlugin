@@ -8,34 +8,60 @@ final class Learner_State_Repository {
 	private function key( int $user_id, int $course_id ): string {
 		return 'certpsu_learner_' . $user_id . '_' . $course_id;
 	}
+	/**
+	 * Inspect a checkpoint without importing legacy data or writing state.
+	 *
+	 * @param int $user_id Learner ID.
+	 * @param int $course_id Course ID.
+	 * @return array{source:string,state:array<string,mixed>}
+	 */
+	public function inspect( int $user_id, int $course_id ): array {
+		$record = $this->read_local( $this->key( $user_id, $course_id ) );
+		if ( is_array( $record ) && ! empty( $record ) ) {
+			return array( 'source' => 'site', 'state' => $record );
+		}
+		if ( ! is_array( $record ) ) {
+			return array( 'source' => 'ambiguous', 'state' => array() );
+		}
+		$legacy = get_user_meta( $user_id, '_certpsu_tutorlms_issued', true );
+		$candidate = is_array( $legacy ) ? ( $legacy[ $course_id ] ?? array() ) : array();
+		if ( empty( $candidate ) ) {
+			return array( 'source' => 'none', 'state' => array() );
+		}
+		if ( ! is_array( $candidate ) || empty( $candidate['class_id'] ) || ! $this->owns_legacy( $course_id, $candidate ) ) {
+			return array( 'source' => 'ambiguous', 'state' => array() );
+		}
+		return array( 'source' => 'legacy', 'state' => $candidate );
+	}
+
+	/**
+	 * Read uncached site-local state.
+	 *
+	 * @param string $key Option key.
+	 * @return mixed
+	 */
+	private function read_local( string $key ): mixed {
+		global $wpdb;
+		wp_cache_delete( $key, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		$wpdb->last_error = '';
+		$record = get_option( $key, array() );
+		if ( '' !== (string) $wpdb->last_error ) { // @phpstan-ignore-line -- WordPress may query storage.
+			throw new \RuntimeException( 'Could not read the learner certificate checkpoint.' );
+		}
+		return $record;
+	}
+
 	/** @return array<string,mixed> */
 	public function get( int $user_id, int $course_id ): array {
-		global $wpdb;
+		$inspection = $this->inspect( $user_id, $course_id );
+		if ( 'legacy' !== $inspection['source'] ) {
+			return $inspection['state'];
+		}
 		$key = $this->key( $user_id, $course_id );
-		wp_cache_delete( $key, 'options' );
-		wp_cache_delete( 'notoptions', 'options' );
-		$wpdb->last_error = '';
-		$record           = get_option( $key, array() );
-		if ( '' !== (string) $wpdb->last_error ) { // @phpstan-ignore-line -- WordPress may query storage.
-			throw new \RuntimeException( 'Could not read the learner certificate checkpoint.' );
-		}
-		if ( is_array( $record ) && ! empty( $record ) ) {
-			return $record;
-		}
-		$legacy    = get_user_meta( $user_id, '_certpsu_tutorlms_issued', true );
-		$candidate = is_array( $legacy ) ? ( $legacy[ $course_id ] ?? array() ) : array();
-		if ( ! is_array( $candidate ) || empty( $candidate['class_id'] ) || ! $this->owns_legacy( $course_id, $candidate ) ) {
-			return array();
-		}
 		// Import only if absent. Never overwrite a newer independent record.
-		add_option( $key, $candidate, '', false );
-		wp_cache_delete( $key, 'options' );
-		wp_cache_delete( 'notoptions', 'options' );
-		$wpdb->last_error = '';
-		$record           = get_option( $key, array() );
-		if ( '' !== (string) $wpdb->last_error ) { // @phpstan-ignore-line -- WordPress may query storage.
-			throw new \RuntimeException( 'Could not read the learner certificate checkpoint.' );
-		}
+		add_option( $key, $inspection['state'], '', false );
+		$record = $this->read_local( $key );
 		if ( ! is_array( $record ) || empty( $record ) ) {
 			throw new \RuntimeException( 'Could not migrate the legacy learner certificate checkpoint.' );
 		}

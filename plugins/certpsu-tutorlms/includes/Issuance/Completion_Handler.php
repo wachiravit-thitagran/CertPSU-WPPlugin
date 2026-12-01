@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace CertPSU\TutorLMS\Issuance;
 
+use CertPSU\Connector\Support\Database_Claim;
 use CertPSU\TutorLMS\Settings\Course_Settings;
 use CertPSU\TutorLMS\Support\Learner;
 use WP_Error;
@@ -69,8 +70,47 @@ final class Completion_Handler {
 			return;
 		}
 
+		if ( ! Eligibility::allows( $course_id, $user_id ) ) {
+			return;
+		}
+		if ( ! class_exists( Database_Claim::class ) ) {
+			$this->maybe_retry( $course_id, $user_id, $attempt, new WP_Error( 'certpsu_connector_inactive', 'Connector inactive.' ) );
+			return;
+		}
+		$scope = self::claim_scope( $course_id, $user_id );
+		if ( ! Database_Claim::acquire( $scope ) ) {
+			$this->maybe_retry( $course_id, $user_id, $attempt, new WP_Error( 'certpsu_issuance_busy', 'Learner issuance is already being processed.' ) );
+			return;
+		}
+		try {
+			$this->issue( $course_id, $user_id, $attempt );
+		} finally {
+			Database_Claim::release( $scope );
+		}
+	}
+
+	/**
+	 * Shared lock scope for issuance and cancellation.
+	 *
+	 * @param int $course_id Course ID.
+	 * @param int $user_id Learner ID.
+	 * @return string
+	 */
+	public static function claim_scope( int $course_id, int $user_id ): string {
+		return 'tutorlms-issuance:' . $course_id . ':' . $user_id;
+	}
+
+	/**
+	 * Execute the issuance while holding the learner lock.
+	 *
+	 * @param int $course_id Course ID.
+	 * @param int $user_id Learner ID.
+	 * @param int $attempt Attempt number.
+	 * @return void
+	 */
+	private function issue( int $course_id, int $user_id, int $attempt ): void {
 		$settings = Course_Settings::for_course( $course_id );
-		if ( empty( $settings['enabled'] ) ) {
+		if ( empty( $settings['enabled'] ) || ! Eligibility::allows( $course_id, $user_id ) ) {
 			return;
 		}
 
@@ -103,6 +143,9 @@ final class Completion_Handler {
 		// with its server-assigned id (for both new and existing participants), so
 		// a successful add is enough to obtain the id — no lookup needed. A failed
 		// add is retried as a whole.
+		if ( ! Eligibility::allows( $course_id, $user_id ) ) {
+			return;
+		}
 		$add = $client->add_participants( $class_id, array( 'participants' => array( $participant ) ) );
 		if ( ! $add->success ) {
 			$this->log( $course_id, $user_id, 'add_participant failed: ' . (string) $add->error_message );
@@ -125,9 +168,10 @@ final class Completion_Handler {
 			return;
 		}
 
-		// 3) Release this learner's certificate on-the-fly (unless auto-release is off).
-		if ( empty( $settings['auto_release'] ) ) {
-			$this->remember( $user_id, $course_id, $class_id, $participant_id, false, '' );
+		// Persist the remote participant before releasing. A policy change
+		// must not leave an added participant invisible to administrators.
+		$this->remember( $user_id, $course_id, $class_id, $participant_id, false, '' );
+		if ( empty( $settings['auto_release'] ) || ! Eligibility::allows( $course_id, $user_id ) ) {
 			return;
 		}
 
@@ -233,7 +277,7 @@ final class Completion_Handler {
 	private function maybe_retry( int $course_id, int $user_id, int $attempt, WP_Error $error ): void {
 		$this->log( $course_id, $user_id, 'attempt ' . $attempt . ' failed: ' . $error->get_error_message() );
 
-		if ( $attempt >= self::MAX_ATTEMPTS || ! function_exists( 'as_schedule_single_action' ) ) {
+		if ( $attempt >= self::MAX_ATTEMPTS || ! function_exists( 'as_schedule_single_action' ) || ! Eligibility::allows( $course_id, $user_id ) ) {
 			return;
 		}
 

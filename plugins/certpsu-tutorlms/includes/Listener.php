@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace CertPSU\TutorLMS;
 
 use CertPSU\TutorLMS\Issuance\Completion_Handler;
+use CertPSU\TutorLMS\Issuance\Eligibility;
 use CertPSU\TutorLMS\Settings\Course_Settings;
 
 /**
@@ -47,7 +48,7 @@ final class Listener {
 
 		// Skip quickly if issuance is not enabled for this course.
 		$settings = Course_Settings::for_course( $course_id );
-		if ( empty( $settings['enabled'] ) ) {
+		if ( empty( $settings['enabled'] ) || ! Eligibility::allows( $course_id, $user_id ) ) {
 			return;
 		}
 

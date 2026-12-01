@@ -50,6 +50,17 @@ class ListenerTest extends TestCase {
 		$this->assertSame( 'certpsu-tutorlms', $action['group'] );
 	}
 
+	public function test_completion_policy_blocks_enqueue(): void {
+		$GLOBALS['mock_post_meta'][123][Course_Settings::META_KEY] = array( 'enabled' => true );
+		$GLOBALS['mock_filter_values']['tlcd_course_completion_allowed'] = false;
+		try {
+			( new Listener() )->on_course_completed( 123, 456 );
+			$this->assertEmpty( $GLOBALS['mock_async_actions'] );
+		} finally {
+			unset( $GLOBALS['mock_filter_values']['tlcd_course_completion_allowed'] );
+		}
+	}
+
 	public function test_on_course_completed_invalid_course_id(): void {
 		$listener = new Listener();
 		$listener->on_course_completed( 0, 456 );

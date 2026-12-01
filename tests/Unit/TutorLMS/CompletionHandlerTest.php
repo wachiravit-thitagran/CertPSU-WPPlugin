@@ -30,6 +30,24 @@ class CompletionHandlerTest extends TestCase {
 		$GLOBALS['mock_scheduled_actions'] = array();
 	}
 
+	public function test_worker_rechecks_native_completion_and_policy_before_remote_calls(): void {
+		$GLOBALS['mock_post_meta'][123][Course_Settings::META_KEY] = array( 'enabled' => true );
+		$this->api->expects( $this->never() )->method( 'add_participants' );
+		$this->api->expects( $this->never() )->method( 'release_participant' );
+		$this->classes->expects( $this->never() )->method( 'ensure_class' );
+		$handler = new Completion_Handler( $this->classes, $this->learner );
+		try {
+			$GLOBALS['mock_native_completion'] = false;
+			$handler->handle( array( 'course_id' => 123, 'user_id' => 456 ) );
+			$GLOBALS['mock_native_completion'] = true;
+			$GLOBALS['mock_filter_values']['tlcd_course_completion_allowed'] = false;
+			$handler->handle( array( 'course_id' => 123, 'user_id' => 456 ) );
+		} finally {
+			unset( $GLOBALS['mock_native_completion'], $GLOBALS['mock_filter_values']['tlcd_course_completion_allowed'] );
+		}
+		$this->assertEmpty( $GLOBALS['mock_scheduled_actions'] );
+	}
+
 	public function test_handle_bails_if_disabled(): void {
 		$handler = new Completion_Handler( $this->classes, $this->learner );
 

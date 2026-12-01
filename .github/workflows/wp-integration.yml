@@ -98,6 +98,11 @@ jobs:
         # Run a simple WP evaluation to ensure no fatal errors have broken the site
         wp eval 'echo "WordPress loads successfully!";' --allow-root
 
+    - name: Completion administration abilities
+      run: |
+        cd /tmp/wordpress
+        wp eval-file ${{ github.workspace }}/tests/wp-integration-scripts/test-completion-abilities.php --allow-root
+
     - name: Smoke Test - Course Completion
       run: |
         cd /tmp/wordpress

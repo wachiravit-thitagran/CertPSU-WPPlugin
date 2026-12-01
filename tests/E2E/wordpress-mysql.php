@@ -80,6 +80,20 @@ update_post_meta($course_id, '_certpsu_course_settings', array(
     'instructors' => array('E2E Instructor'),
 ));
 WP_CLI::log('Fixture created: course ' . $course_id . ', learner ' . $user_id);
+// Use the native Tutor completion storage shape, not a synthetic hook alone.
+$completion_id = wp_insert_comment( array(
+	'comment_post_ID' => $course_id,
+	'user_id'         => $user_id,
+	'comment_author'  => (string) $user_id,
+	'comment_type'    => 'course_completed',
+	'comment_agent'   => 'TutorLMSPlugin',
+	'comment_approved'=> 'approved',
+	'comment_content' => wp_generate_password( 16, false ),
+) );
+if ( ! $completion_id ) {
+	throw new RuntimeException( 'Could not seed native Tutor completion.' );
+}
+
 do_action('tutor_course_complete_after', $course_id, $user_id);
 $ids = as_get_scheduled_actions(array(
     'hook' => 'certpsu_tutorlms_issue',

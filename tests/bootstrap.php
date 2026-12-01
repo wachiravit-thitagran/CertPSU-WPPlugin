@@ -209,7 +209,7 @@ if ( ! function_exists( 'wp_remote_retrieve_body' ) ) {
 
 if ( ! function_exists( 'apply_filters' ) ) {
 	function apply_filters( $tag, $value, ...$args ) {
-		return $value;
+		return $GLOBALS['mock_filter_values'][$tag] ?? $value;
 	}
 }
 
@@ -673,3 +673,13 @@ if ( ! function_exists( 'is_multisite' ) ) { function is_multisite() { return fa
 if ( ! function_exists( 'add_option' ) ) { function add_option( $key, $value, $deprecated = '', $autoload = false ) { if ( isset( $GLOBALS['mock_options'][$key] ) ) { return false; } $GLOBALS['mock_options'][$key] = $value; return true; } }
 if ( ! function_exists( 'update_option' ) ) { function update_option( $key, $value, $autoload = false ) { $GLOBALS['mock_options'][$key] = $value; return true; } }
 if ( ! function_exists( 'delete_option' ) ) { function delete_option( $key ) { unset( $GLOBALS['mock_options'][$key] ); return true; } }
+
+if ( ! function_exists( 'tutor_utils' ) ) {
+	function tutor_utils() {
+		return new class {
+			public function is_completed_course( $course_id, $user_id, $enable_cache = true ) {
+				return $GLOBALS['mock_native_completion'] ?? true;
+			}
+		};
+	}
+}
